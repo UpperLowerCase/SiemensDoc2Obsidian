@@ -1,4 +1,4 @@
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import zipfile
 
 __ENCODING__ = "utf-8-sig"
@@ -26,12 +26,12 @@ class Source:
             self.lower = n.lower()
 
     def find(self, rel: str) -> str | None:
-        # TODO finds file based on the relativ path
-        pass
+        rel = str(PurePosixPath(rel))
+        return rel if rel in self.files else self.lower.get(rel.lower())
 
-    def read_bytes(self, rel: str) -> bytes:
-        # TODO reads byte stream from zip or file path
-        pass
+    def read_bytes(self, n: str) -> bytes:
+        handle = self.files[n]
+        return self._zip.read(handle) if self._zip is not None else Path(handle).read_bytes()
 
     def read_text(self, n: str) -> str:
         return self.read_bytes(n).decode(__ENCODING__, errors="replace")

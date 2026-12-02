@@ -1,5 +1,8 @@
 from pathlib import Path, PurePosixPath
 import zipfile
+import re
+import json
+from dataclasses import dataclass
 
 __ENCODING__ = "utf-8-sig"
 
@@ -113,3 +116,57 @@ class Source:
             KeyError: If the file path `n` does not exist in the source.
         """
         return self.read_bytes(n).decode(__ENCODING__, errors="replace")
+
+@dataclass
+class Node:
+    tree_id: str
+    doc_id: str
+    container_id: str
+    chapter: str
+    title: str
+    ntype: str
+    parent: str
+    children: list[str]
+    name: str = ""
+    relpath: Path = Path()
+
+def parse_structure(src: Source):
+    scriptdata = sorted([n for n in src.files 
+                               if n.lower().endswith("/js/scriptdata.js")\
+                                or n.lower().endswith("js/scriptdata.js")])[0]
+
+    if not scriptdata:
+        raise ValueError("No scriptdata.js file found in the source.")
+
+    base = scriptdata[:-len("js/scriptdata.js")]
+    text = src.read_text(scriptdata)
+
+    default_doc = re.search(r'g_DefaultDocumentId\s*=\s*"(\d+)"', text)
+
+    info = {}
+    match = re.search(r'g_documentInfoObject\["\d+"\]\s*=\s*(\{.*\})', text)
+    if match:
+        info = json.loads(match.group(1))
+
+    nodes: dict[str, Node] = {}
+    order: list[str] = []
+    for match in re.finditer(r"^g_nodeDict\[\d+\]\s*=\s*(\{.*\})\s*;?\s*$", text, re.M):
+        data = json.loads(match.group(1))
+        node = Node(
+            tree_id=data["TreeId"],
+            doc_id=data.get("DocumentId") or (default_doc.group(1) if default_doc else ""),
+            container_id=data.get("ContainerId", ""),
+            chapter=data.get("Chapter", "") or "",
+            title=data.get("Title", "") or "",
+            ntype=data.get("NodeType", ""),
+            parent=data.get("Parent", "") or "",
+            children=[child for child in (data.get("SubNodes") or "").split("|") if child],
+        )
+        nodes[node.tree_id] = node
+        order.append(node.tree_id)
+
+    roots = [tree_id for tree_id in order if nodes[tree_id].ntype == "document" or not nodes[tree_id].parent]
+    if not roots:
+        raise ValueError("No root node found in the parsed structure.")
+
+    return base, info, nodes, roots[0]

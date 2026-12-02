@@ -119,6 +119,22 @@ class Source:
 
 @dataclass
 class Node:
+    """Represents a single node within a hierarchical document structure.
+
+    Attributes:
+        tree_id (str): Unique identifier of the node within the tree structure.
+        doc_id (str): Associated document ID of the node.
+        container_id (str): Identifier of the enclosing container.
+        chapter (str): Chapter number or label of the node.
+        title (str): Display title of the node.
+        ntype (str): Type of the node (e.g., 'document', 'chapter', or 'page').
+        parent (str): The `tree_id` of the parent node (empty for root nodes).
+        children (list[str]): List of `tree_id`s for all direct child nodes.
+        name (str): Optional internal or sanitized name of the node. Defaults to "".
+        relpath (Path): Relative file path associated with this node.
+            Defaults to `Path()`.
+    """
+
     tree_id: str
     doc_id: str
     container_id: str
@@ -131,6 +147,29 @@ class Node:
     relpath: Path = Path()
 
 def parse_structure(src: Source):
+    """Parses the document structure and metadata from `scriptdata.js`.
+
+    Searches the given source for `js/scriptdata.js`, extracts document metadata
+    and all node definitions from `g_nodeDict`, and constructs the hierarchical
+    node mapping along with the root node ID.
+
+    Args:
+        src (Source): The data source (directory or ZIP archive) containing the
+            document files.
+
+    Returns:
+        tuple[str, dict, dict[str, Node], str]: A tuple containing:
+            - base (str): The relative base path preceding `js/scriptdata.js`.
+            - info (dict): The parsed document metadata from `g_documentInfoObject`.
+            - nodes (dict[str, Node]): Mapping of `tree_id` to instantiated `Node` objects.
+            - root_id (str): The `tree_id` of the first identified root node.
+
+    Raises:
+        IndexError: If no `scriptdata.js` file is found in `src.files`.
+        ValueError: If no root node can be identified in the parsed structure.
+        json.JSONDecodeError: If the embedded JSON strings in `scriptdata.js`
+            are malformed.
+    """
     scriptdata = sorted([n for n in src.files 
                                if n.lower().endswith("/js/scriptdata.js")\
                                 or n.lower().endswith("js/scriptdata.js")])[0]

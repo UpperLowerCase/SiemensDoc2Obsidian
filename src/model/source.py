@@ -29,12 +29,16 @@ class Source:
         """
         self.files: dict[str, object] = {}
         self.lower: dict[str, str] = {}
+        self._zip: zipfile.ZipFile | None = None
+
+        if not path.exists():
+            raise FileNotFoundError(path)
 
         if path.is_dir():
             self._zip = None
-            for p in path.rglob(path):
+            for p in path.rglob("*"):
                 if p.is_file():
-                    n: str = p.relative_to(path).replace("\\", "/")
+                    n: str = p.relative_to(path).as_posix()
                     if not n.endswith("/") :
                         self.files[n] = p
         else:
@@ -45,7 +49,7 @@ class Source:
                     self.files[n] = info
 
         for n in self.files:
-            self.lower = n.lower()
+            self.lower[n.lower()] = n
 
     def find(self, rel: str) -> str | None:
         """Finds a file by its relative path.
@@ -62,6 +66,21 @@ class Source:
         """
         rel = str(PurePosixPath(rel))
         return rel if rel in self.files else self.lower.get(rel.lower())
+
+    def close(self) -> None:
+        """Closes the underlying ZIP archive, if one is open."""
+        if self._zip is not None:
+            self._zip.close()
+            self._zip = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback) -> None:
+        self.close()
+
+    def __del__(self):
+        self.close()
 
     def read_bytes(self, n: str) -> bytes:
         """Reads the raw byte content of a file from the source.

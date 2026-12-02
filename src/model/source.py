@@ -189,7 +189,7 @@ def parse_structure(src: Source):
 
     nodes: dict[str, Node] = {}
     order: list[str] = []
-    for match in re.finditer(r"^g_nodeDict\[\d+\]\s*=\s*(\{.*\})\s*;?\s*$", text, re.M):
+    for match in re.finditer(r"^[ \t]*g_nodeDict\[\d+\]\s*=\s*(\{.*\})\s*;?\s*$", text, re.M):
         data = json.loads(match.group(1))
         node = Node(
             tree_id=data["TreeId"],

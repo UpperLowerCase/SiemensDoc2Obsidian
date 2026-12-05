@@ -178,3 +178,15 @@ class Converter:
 
         rec(el)
         return clean("".join(buf))
+
+    def walk(self, el: Tag, ctx: Ctx):
+        # TODO: Implement the recursive traversal of the HTML tree, applying conversion rules based on the context and element type.
+        return
+
+    def block(self, el: Tag, ctx: Ctx):
+        # TODO: Implement the logic to convert block-level HTML elements into Markdown, respecting the current context and handling nested content appropriately.
+        return
+
+    def heading(self, el: Tag, ctx: Ctx, level: int):
+        # TODO: Implement the logic to convert heading elements (e.g., <h1>, <h2>) into Markdown headings, adjusting the level based on the current context and ensuring proper formatting.
+        return
